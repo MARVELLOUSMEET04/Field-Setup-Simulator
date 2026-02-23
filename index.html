@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Field Setup Simulator</title>
+  <style>
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(255, 255, 255, .06);
+      --panelb: rgba(255, 255, 255, .12);
+      --text: #e9ecff;
+      --muted: rgba(233, 236, 255, .78);
+      --accent: rgba(120, 160, 255, .28);
+    }
+
+    body {
+      font-family: system-ui, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 16px;
+      padding: 16px;
+      height: 100vh;
+      box-sizing: border-box;
+    }
+
+    .panel {
+      height: calc(100vh - 32px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-right: 6px;
+    }
+
+    h2 {
+      margin: 0 0 6px
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      opacity: .92;
+      margin: 10px 0 6px;
+    }
+
+    select,
+    input,
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      background: rgba(0, 0, 0, .2);
+      color: #fff;
+      box-sizing: border-box;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .row2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .score {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 12px
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, .06);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    .pill b {
+      display: block;
+      font-size: 18px;
+      margin-top: 4px
+    }
+
+    ul {
+      margin: 10px 0 0 18px;
+      padding: 0
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      background: rgba(255, 255, 255, .06);
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px
+    }
+
+    .mini {
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .hr {
+      height: 1px;
+      background: rgba(255, 255, 255, .10);
+      margin: 12px 0
+    }
+
+    .fieldWrap {
+      height: calc(100vh - 32px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    .field {
+      width: min(92vw, 820px);
+      height: min(92vw, 820px);
+      aspect-ratio: 1/1;
+      background: radial-gradient(circle at 50% 50%, rgba(62, 210, 124, .22), rgba(62, 210, 124, .04) 55%, rgba(0, 0, 0, .28) 72%, rgba(0, 0, 0, .5));
+      border: 2px solid rgba(255, 255, 255, .18);
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, .45);
+    }
+
+    .bgImg {
+      position: absolute;
+      inset: 0;
+      opacity: .55;
+      pointer-events: none;
+      background-position: center;
+      background-size: cover;
+      filter: saturate(1.05) contrast(1.05);
+      mix-blend-mode: overlay;
+    }
+
+    canvas.overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      /* ✅ ensure labels/heatmap always on top */
+    }
+
+    .pitch {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 66px;
+      height: 180px;
+      transform: translate(-50%, -50%);
+      background: rgba(229, 200, 140, .22);
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 14px;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .stumpsTop,
+    .stumpsBottom {
+      position: absolute;
+      left: 50%;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: #fff;
+      opacity: .9;
+      pointer-events: none;
+      transform: translateX(-50%);
+      z-index: 6;
+    }
+
+    .stumpsTop {
+      top: calc(50% - 91px);
+    }
+
+    .stumpsBottom {
+      top: calc(50% + 80px);
+    }
+
+    .fielder {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      background: var(--accent);
+      border: 1px solid rgba(255, 255, 255, .22);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, .35);
+      z-index: 7;
+    }
+
+    .fielder.locked {
+      cursor: not-allowed;
+      background: rgba(255, 255, 255, .10);
+    }
+
+    .fielder:active {
+      cursor: grabbing
+    }
+
+    .warn {
+      margin-top: 10px
+    }
+
+    .warnBox {
+      padding: 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 180, 120, .25);
+      background: rgba(255, 180, 120, .08);
+      color: rgba(255, 230, 210, .95);
+      font-size: 12px;
+      line-height: 1.35
+    }
+
+    #posGrid .posItem {
+      background: rgba(255, 255, 255, .04);
+      border: 1px solid rgba(255, 255, 255, .10);
+      border-radius: 14px;
+      padding: 10px;
+    }
+
+    #posGrid .posItem b {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 12px;
+      opacity: .9;
+    }
+
+    @media (max-width: 980px) {
+
+      html,
+      body {
+        overflow: auto;
+      }
+
+      .wrap {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+
+      .panel {
+        height: auto;
+        overflow: visible;
+        padding-right: 0;
+      }
+
+      .fieldWrap {
+        height: auto;
+        overflow: visible;
+        padding-bottom: 14px;
+      }
+
+      .field {
+        width: min(94vw, 720px);
+        height: min(94vw, 720px);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="panel">
+      <h2>Field Setup Simulator</h2>
+      <div class="muted">
+        Drag fielders → choose format/phase/bowler/plan → see scores + restriction warnings + heatmap + 3 auto
+        suggestions.
+      </div>
+
+      <div class="row2">
+        <div>
+          <label>Format</label>
+          <select id="format">
+            <option value="T20">T20</option>
+            <option value="ODI">ODI</option>
+            <option value="TEST">Test</option>
+          </select>
+        </div>
+        <div>
+          <label>Phase</label>
+          <select id="phase"></select>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div>
+          <label>Batter</label>
+          <select id="batter">
+            <option value="RHB">Right-hander</option>
+            <option value="LHB">Left-hander</option>
+          </select>
+        </div>
+        <div>
+          <label>Bowler arm</label>
+          <select id="arm">
+            <option value="RIGHT">Right-arm</option>
+            <option value="LEFT">Left-arm</option>
+          </select>
+        </div>
+      </div>
+
+      <label>Bowler type</label>
+      <select id="bowlerType"></select>
+
+      <label>Plan (line/length)</label>
+      <select id="plan">
+        <option value="HARD_OFF">Hard length outside off</option>
+        <option value="FULL_SWING">Fuller (swing/seam) outside off</option>
+        <option value="AT_STUMPS">At stumps (lbw/bowled)</option>
+        <option value="SHORT_BODY">Short ball (body/shoulder)</option>
+        <option value="WIDE_YORKER">Wide yorker</option>
+        <option value="SPIN_OUTSIDE_OFF">Spin outside off (draw edge)</option>
+        <option value="SPIN_AT_STUMPS">Spin at stumps (lbw/bowled)</option>
+      </select>
+
+      <div class="row2">
+        <div>
+          <label>Ground (preset)</label>
+          <select id="ground"></select>
+        </div>
+        <div>
+          <label>Overlays</label>
+          <div class="row2">
+            <select id="showLabels">
+              <option value="YES">Labels: On</option>
+              <option value="NO">Labels: Off</option>
+            </select>
+            <select id="showHeatmap">
+              <option value="YES">Heatmap: On</option>
+              <option value="NO">Heatmap: Off</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="row3" style="margin-top:10px">
+        <div>
+          <label>Custom boundary (m) — X (straight)</label>
+          <input id="customX" type="number" min="45" max="95" step="1" value="72">
+        </div>
+        <div>
+          <label>Custom boundary (m) — Y (square)</label>
+          <input id="customY" type="number" min="45" max="95" step="1" value="68">
+        </div>
+        <div>
+          <label>Use custom size</label>
+          <select id="useCustom">
+            <option value="NO">No</option>
+            <option value="YES">Yes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="score">
+        <div class="pill"><span>Wicket</span><b id="wicketScore">—</b></div>
+        <div class="pill"><span>Control</span><b id="controlScore">—</b></div>
+        <div class="pill"><span>Risk</span><b id="riskScore">—</b></div>
+      </div>
+
+      <div class="warn" id="warn"></div>
+
+      <!-- <div class="pill" style="margin-top:10px">
+        <div style="font-weight:800;margin-bottom:6px">Feedback</div>
+        <ul id="feedback"></ul>
+      </div> -->
+
+      <div class="tags" id="metaTags"></div>
+
+      <div class="hr"></div>
+
+      <div class="pill">
+        <div style="font-weight:800;margin-bottom:6px">Quick Positioning (Players 1–9)</div>
+        <div class="muted">Pick a position → player jumps there instantly. (RHB/LHB fixed)</div>
+        <div class="row3" id="posGrid" style="margin-top:10px"></div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="row2" style="margin-top:12px">
+        <button id="reset">Reset fielders</button>
+        <button id="save">Save setup (single)</button>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <button id="load">Load saved (single)</button>
+        <button id="export">Export PNG</button>
+      </div>
+    </div>
+
+    <div class="fieldWrap">
+      <div class="field" id="field">
+        <div class="bgImg" id="bgImg"></div>
+        <canvas class="overlay" id="overlay"></canvas>
+        <div class="pitch"></div>
+        <div class="stumpsTop"></div>
+        <div class="stumpsBottom"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const field = document.getElementById('field');
+    const overlay = document.getElementById('overlay');
+    const octx = overlay.getContext('2d');
+    // const feedbackEl = document.getElementById('feedback');
+    const warnEl = document.getElementById('warn');
+    const metaTags = document.getElementById('metaTags');
+
+    const state = {
+      format: 'T20',
+      phase: '',
+      batter: 'RHB',
+      arm: 'RIGHT',
+      bowlerType: 'FAST',
+      plan: 'HARD_OFF',
+      ground: '',
+      useCustom: 'NO',
+      customX: 72,
+      customY: 68,
+      bgDataUrl: null,
+      showLabels: 'YES',
+      showHeatmap: 'YES',
+      fielders: []
+    };
+
+
+
+    // const GROUNDS = [
+    //   { key: 'STD', name: 'Standard Oval (Balanced)', x: 72, y: 68 },
+    //   { key: 'SMALL', name: 'Small Ground', x: 64, y: 62 },
+    //   { key: 'BIG', name: 'Big Ground', x: 82, y: 78 },
+    //   { key: 'SQUARE_SMALL', name: 'Square Small', x: 74, y: 60 },
+    //   { key: 'STRAIGHT_SHORT', name: 'Straight Short', x: 62, y: 72 },
+    //   { key: 'SQUARE_LONG', name: 'Square Long', x: 70, y: 80 },
+    //   { key: 'ASYM_OFF', name: 'Asymmetric (Bigger off-side)', x: 74, y: 70, biasX: +0.04 },
+    //   { key: 'ASYM_LEG', name: 'Asymmetric (Bigger leg-side)', x: 74, y: 70, biasX: -0.04 },
+    // ];
+
+    const PHASES = {
+      T20: [
+        { key: 'PP', name: 'Powerplay (1–6)', outsideCircleMax: 2 },
+        { key: 'MID', name: 'Middle (7–15)', outsideCircleMax: 4 },
+        { key: 'DEATH', name: 'Death (16–20)', outsideCircleMax: 5 },
+      ],
+      ODI: [
+        { key: 'PP1', name: 'Powerplay (1–10)', outsideCircleMax: 2 },
+        { key: 'MID', name: 'Middle (11–40)', outsideCircleMax: 4 },
+        { key: 'DEATH', name: 'Death (41–50)', outsideCircleMax: 5 },
+      ],
+      TEST: [
+        { key: 'OPEN', name: 'Any phase (No restrictions)', outsideCircleMax: null },
+      ]
+    };
+
+    // Ground presets
+    const GROUNDS = [
+      { key: 'STD', name: 'Standard Oval (Balanced)', x: 72, y: 68 },
+      { key: 'SMALL', name: 'Small Ground', x: 64, y: 62 },
+      { key: 'BIG', name: 'Big Ground', x: 82, y: 78 },
+      { key: 'SQUARE_SMALL', name: 'Square Small', x: 74, y: 60 },
+      { key: 'STRAIGHT_SHORT', name: 'Straight Short', x: 62, y: 72 },
+      { key: 'SQUARE_LONG', name: 'Square Long', x: 70, y: 80 },
+      { key: 'ASYM_OFF', name: 'Asymmetric (Bigger off-side)', x: 74, y: 70, biasX: +0.04 },
+      { key: 'ASYM_LEG', name: 'Asymmetric (Bigger leg-side)', x: 74, y: 70, biasX: -0.04 },
+    ];
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+    // Restrictions
+    const phases = {
+      T20: [
+        { key: 'PP', name: 'Powerplay (1–6)', outsideCircleMax: 2 },
+        { key: 'MID', name: 'Middle (7–15)', outsideCircleMax: 4 },
+        { key: 'DEATH', name: 'Death (16–20)', outsideCircleMax: 5 },
+      ],
+      ODI: [
+        { key: 'PP1', name: 'Powerplay (1–10)', outsideCircleMax: 2 },
+        { key: 'MID', name: 'Middle (11–40)', outsideCircleMax: 4 },
+        { key: 'DEATH', name: 'Death (41–50)', outsideCircleMax: 5 },
+      ],
+      TEST: [
+        { key: 'OPEN', name: 'Any phase (No restrictions)', outsideCircleMax: null },
+      ]
+    };
+
+    const BOWLER_OPTIONS = {
+      RIGHT: [
+        { key: 'FAST', label: 'Fast' },
+        { key: 'MEDIUM_FAST', label: 'Medium-Fast' },
+        { key: 'OFF_SPIN', label: 'Off-spin' },
+        { key: 'LEG_SPIN', label: 'Leg-spin' },
+      ],
+      LEFT: [
+        { key: 'FAST', label: 'Fast' },
+        { key: 'MEDIUM_FAST', label: 'Medium-Fast' },
+        { key: 'OFF_SPIN', label: 'Off-spin' },
+        { key: 'CHINAMAN', label: 'Chinaman (LA wrist spin)' },
+      ]
+    };
+
+    // ✅ Anchors are authored in LHB reference in your dataset
+    const BASE_ANCHORS_HAND = 'LHB';
+
+    function getActiveGround() {
+      if (state.useCustom === 'YES') {
+        return { key: 'CUSTOM', name: 'Custom', x: Number(state.customX), y: Number(state.customY), biasX: 0 };
+      }
+      return GROUNDS.find(g => g.key === state.ground) || GROUNDS[0];
+    }
+
+    function getBoundary() {
+      const g = getActiveGround();
+      const refM = 75, refR = 0.48;
+      const rx = clamp((g.x / refM) * refR, 0.38, 0.50);
+      const ry = clamp((g.y / refM) * refR, 0.38, 0.50);
+      const cx = 0.5 + (g.biasX || 0);
+      const cy = 0.5;
+      const inner = clamp(Math.min(rx, ry) * 0.55, 0.18, 0.28);
+      return { cx, cy, rx, ry, inner };
+    }
+
+    function constrainToBoundary(nx, ny) {
+      nx = clamp(nx, 0.02, 0.98);
+      ny = clamp(ny, 0.02, 0.98);
+
+      const b = getBoundary();
+      const dx = (nx - b.cx) / b.rx;
+      const dy = (ny - b.cy) / b.ry;
+      const d2 = dx * dx + dy * dy;
+
+      if (d2 <= 1) return { x: nx, y: ny };
+
+      const d = Math.sqrt(d2);
+      const px = b.cx + (nx - b.cx) / d;
+      const py = b.cy + (ny - b.cy) / d;
+      return { x: clamp(px, 0.02, 0.98), y: clamp(py, 0.02, 0.98) };
+    }
+
+    function shouldMirrorForCurrentBatter() {
+      return state.batter !== BASE_ANCHORS_HAND;
+    }
+
+    function mirrorX(x) {
+      if (!shouldMirrorForCurrentBatter()) return x;
+      const b = getBoundary();
+      return (2 * b.cx) - x;
+    }
+
+    // Default fielders authored in BASE (LHB) reference
+    const DEFAULT_FIELDERS_BASE = [
+      { id: 'WK', x: 0.50, y: 0.32 },
+      { id: 'B', x: 0.50, y: 0.65 },
+      { id: '1', x: 0.60, y: 0.32 },
+      { id: '2', x: 0.72, y: 0.36 },
+      { id: '3', x: 0.86, y: 0.55 },
+      { id: '4', x: 0.78, y: 0.46 },
+      { id: '5', x: 0.26, y: 0.55 },
+      { id: '6', x: 0.36, y: 0.65 },
+      { id: '7', x: 0.64, y: 0.65 },
+      { id: '8', x: 0.86, y: 0.75 },
+      { id: '9', x: 0.28, y: 0.85 }
+    ];
+
+    // Basic labels (only these show on ground)
+    const ZONES_BASIC_BASE = [
+      { key: 'SLIP', label: 'Slip', x: 0.55, y: 0.30 },
+      { key: 'GULLY', label: 'Gully', x: 0.66, y: 0.33 },
+      { key: 'POINT', label: 'Point', x: 0.80, y: 0.39 },
+      { key: 'COVER', label: 'Cover', x: 0.72, y: 0.60 },
+      { key: 'MIDOFF', label: 'Mid-off', x: 0.62, y: 0.66 },
+      { key: 'MIDON', label: 'Mid-on', x: 0.38, y: 0.66 },
+      { key: 'MIDWKT', label: 'Midwicket', x: 0.18, y: 0.52 },
+      { key: 'SQLEG', label: 'Sq leg', x: 0.16, y: 0.40 },
+      { key: 'THIRD', label: 'Third', x: 0.78, y: 0.20 },
+      { key: 'FINE', label: 'Fine', x: 0.24, y: 0.20 },
+      { key: 'LONGON', label: 'Long-on', x: 0.24, y: 0.84 },
+      { key: 'LONGOFF', label: 'Long-off', x: 0.74, y: 0.89 },
+    ];
+
+    // ✅ FIX: your label drawer expects ZONES_BASIC
+    const ZONES_BASIC = ZONES_BASIC_BASE;
+
+    // Full dropdown list (same as your version)
+    const POSITION_ZONES = [
+      { key: 'SLIP_1', label: '1st slip' },
+      { key: 'SLIP_2', label: '2nd slip' },
+      { key: 'SLIP_3', label: '3rd slip' },
+      { key: 'SLIP_4', label: '4th slip' },
+      { key: 'FLY_SLIP', label: 'fly slip' },
+      { key: 'GULLY', label: 'gully' },
+      { key: 'SILLY_POINT', label: 'silly point' },
+      { key: 'LEG_SLIP', label: 'leg slip' },
+      { key: 'LEG_GULLY', label: 'leg gully' },
+      { key: 'SHORT_LEG', label: 'short leg (bat pad)' },
+      { key: 'BWD_SHORT_LEG', label: 'backward short leg' },
+      { key: 'POINT', label: 'point' },
+      { key: 'FWD_POINT', label: 'forward point' },
+      { key: 'BWD_POINT', label: 'backward point' },
+      // { key: 'COVER_POINT', label: 'cover point' },
+      { key: 'COVER', label: 'cover' },
+      { key: 'EXTRA_COVER', label: 'extra cover' },
+      { key: 'SILLY_MIDOFF', label: 'silly mid-off' },
+      { key: 'MIDOFF', label: 'mid-off' },
+      { key: 'MIDON', label: 'mid-on' },
+      { key: 'SILLY_MIDON', label: 'silly mid-on' },
+      { key: 'MIDWICKET', label: 'midwicket' },
+      { key: 'SQUARE_LEG', label: 'square leg' },
+      { key: 'FWD_SQUARE_LEG', label: 'forward square leg' },
+      { key: 'BWD_SQUARE_LEG', label: 'backward square leg' },
+      { key: 'THIRD_MAN', label: 'third man' },
+      { key: 'DEEP_THIRD', label: 'deep third man' },
+      { key: 'SHORT_THIRD', label: 'short third man' },
+      { key: 'FINE_LEG', label: 'fine leg' },
+      { key: 'DEEP_FINE', label: 'deep fine leg' },
+      { key: 'SHORT_FINE', label: 'short fine leg' },
+      { key: 'DEEP_POINT', label: 'deep point' },
+      // { key: 'DEEP_BWD_POINT', label: 'deep backward point' },
+      { key: 'DEEP_COVER', label: 'deep cover' },
+      // { key: 'DEEP_COVER_POINT', label: 'deep cover point' },
+      // { key: 'DEEP_EXTRA', label: 'deep extra cover (sweeper cover)' },
+      { key: 'DEEP_SQUARE', label: 'deep square leg' },
+      // { key: 'DEEP_BWD_SQUARE', label: 'deep backward square' },
+      { key: 'DEEP_MIDWICKET', label: 'deep midwicket (sweeper)' },
+      // { key: 'DEEP_FORWARD', label: 'deep forward' },
+      { key: 'LONG_OFF', label: 'long off' },
+      { key: 'WIDE_LONG_OFF', label: 'wide long off' },
+      { key: 'LONG_ON', label: 'long on' },
+      { key: 'WIDE_LONG_ON', label: 'wide long on' },
+      { key: 'LONG_STOP', label: 'long stop' },
+    ];
+
+    // Anchors authored in BASE (LHB)
+    const POSITION_ANCHORS_BASE = {
+      SLIP_1: { x: 0.53, y: 0.30 },
+      SLIP_2: { x: 0.56, y: 0.31 },
+      SLIP_3: { x: 0.59, y: 0.33 },
+      SLIP_4: { x: 0.62, y: 0.34 },
+      FLY_SLIP: { x: 0.62, y: 0.24 },
+      GULLY: { x: 0.63, y: 0.33 },
+      SILLY_POINT: { x: 0.55, y: 0.42 },
+      LEG_SLIP: { x: 0.46, y: 0.34 },
+      LEG_GULLY: { x: 0.35, y: 0.35 },
+      SHORT_LEG: { x: 0.46, y: 0.50 },
+      BWD_SHORT_LEG: { x: 0.40, y: 0.52 },
+      POINT: { x: 0.68, y: 0.39 },
+      FWD_POINT: { x: 0.70, y: 0.43 },
+      BWD_POINT: {x: 0.65, y: 0.36 },
+      // COVER_POINT: { x: 0.78, y: 0.46 },
+      COVER: { x: 0.71, y: 0.50 },
+      EXTRA_COVER: { x: 0.69, y: 0.58 },
+      SILLY_MIDOFF: { x: 0.58, y: 0.48 },
+      MIDOFF: { x: 0.60, y: 0.64 },
+      MIDON: { x: 0.41, y: 0.64 },
+      SILLY_MIDON: { x: 0.43, y: 0.48 },
+      MIDWICKET: { x: 0.30, y: 0.58 },
+      SQUARE_LEG: { x: 0.30, y: 0.42 },
+      FWD_SQUARE_LEG: { x: 0.29, y: 0.50 },
+      BWD_SQUARE_LEG: { x: 0.33, y: 0.36 },
+      THIRD_MAN: { x: 0.67, y: 0.23 },
+      DEEP_THIRD: { x: 0.72, y: 0.13 },
+      SHORT_THIRD: { x: 0.62, y: 0.31 },
+      FINE_LEG: { x: 0.41, y: 0.20 },
+      DEEP_FINE: { x: 0.25, y: 0.16 },
+      SHORT_FINE: { x: 0.42, y: 0.30 },
+      DEEP_POINT: { x: 0.92, y: 0.50 },
+      // DEEP_BWD_POINT: { x: 0.92, y: 0.32 },
+      DEEP_COVER: { x: 0.86, y: 0.66 },
+      // DEEP_COVER_POINT: { x: 0.88, y: 0.58 },
+      DEEP_EXTRA: { x: 0.78, y: 0.84 },
+      DEEP_SQUARE: { x: 0.08, y: 0.42 },
+      // DEEP_BWD_SQUARE: { x: 0.08, y: 0.32 },
+      DEEP_MIDWICKET: { x: 0.12, y: 0.61 },
+      // DEEP_FORWARD: { x: 0.14, y: 0.62 },
+      LONG_OFF: { x: 0.62, y: 0.88 },
+      WIDE_LONG_OFF: { x: 0.82, y: 0.92 },
+      LONG_ON: { x: 0.36, y: 0.88 },
+      WIDE_LONG_ON: { x: 0.20, y: 0.90 },
+      LONG_STOP: { x: 0.50, y: 0.08 },
+    };
+
+    function placeFielder(f) {
+      const rect = field.getBoundingClientRect();
+      f.el.style.left = (f.x * rect.width - 17) + 'px';
+      f.el.style.top = (f.y * rect.height - 17) + 'px';
+    }
+
+    function makeFielders() {
+      state.fielders.forEach(f => f.el.remove());
+      state.fielders = [];
+
+      for (const s of DEFAULT_FIELDERS_BASE) {
+        const el = document.createElement('div');
+        el.className = 'fielder';
+        el.textContent = s.id;
+        field.appendChild(el);
+
+        const c = constrainToBoundary(mirrorX(s.x), s.y);
+        const f = { id: s.id, x: c.x, y: c.y, el };
+        state.fielders.push(f);
+
+        if (f.id === 'WK' || f.id === 'B') el.classList.add('locked');
+        placeFielder(f);
+
+        let dragging = false;
+
+        el.addEventListener('pointerdown', (e) => {
+          if (f.id === 'WK' || f.id === 'B') return;
+          dragging = true;
+          el.setPointerCapture(e.pointerId);
+        });
+
+        el.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const rect = field.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width;
+          const ny = (e.clientY - rect.top) / rect.height;
+          const cc = constrainToBoundary(nx, ny);
+          f.x = cc.x; f.y = cc.y;
+          placeFielder(f);
+          updateAll();
+        });
+
+        el.addEventListener('pointerup', () => dragging = false);
+        el.addEventListener('pointercancel', () => dragging = false);
+      }
+    }
+
+    function zoneXY(zoneKey) {
+      const a = POSITION_ANCHORS_BASE[zoneKey];
+      if (!a) return null;
+      return constrainToBoundary(mirrorX(a.x), a.y);
+    }
+
+    function applyZoneToPlayer(playerNum, zoneKey) {
+      const f = state.fielders.find(p => p.id === String(playerNum));
+      if (!f) return;
+      const xy = zoneXY(zoneKey);
+      if (!xy) return;
+      f.x = xy.x; f.y = xy.y;
+      placeFielder(f);
+      updateAll();
+    }
+
+    function buildQuickPositionUI() {
+      const grid = document.getElementById('posGrid');
+      grid.innerHTML = '';
+      const opts = POSITION_ZONES.map(z => `<option value="${z.key}">${z.label}</option>`).join('');
+      for (let i = 1; i <= 9; i++) {
+        const wrap = document.createElement('div');
+        wrap.className = 'posItem';
+        wrap.innerHTML = `<b>Player ${i}</b><select><option value="">— choose position —</option>${opts}</select>`;
+        const sel = wrap.querySelector('select');
+        sel.addEventListener('change', () => sel.value && applyZoneToPlayer(i, sel.value));
+        grid.appendChild(wrap);
+      }
+    }
+
+    function roundRectCanvas(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function drawHeatmap() {
+      const W = overlay.width, H = overlay.height;
+      const b = getBoundary();
+      const cx = b.cx * W, cy = b.cy * H, rx = b.rx * W, ry = b.ry * H;
+
+      const plan = state.plan;
+
+      const weights = (xN, yN) => {
+        let w = 1.0;
+        if (plan === 'HARD_OFF' || plan === 'FULL_SWING') {
+          if (xN > 0.62 && yN > 0.38 && yN < 0.76) w *= 1.45;
+        }
+        if (plan === 'WIDE_YORKER') {
+          if (xN > 0.72 && yN > 0.56) w *= 1.55;
+        }
+        if (plan === 'SHORT_BODY') {
+          if (xN < 0.46 && yN > 0.58) w *= 1.55;
+        }
+        if (plan === 'AT_STUMPS') {
+          if (yN > 0.56) w *= 1.15;
+        }
+        if (plan === 'SPIN_OUTSIDE_OFF') {
+          if (xN > 0.60 && yN > 0.38 && yN < 0.68) w *= 1.35;
+        }
+        if (plan === 'SPIN_AT_STUMPS') {
+          if (yN > 0.56) w *= 1.25;
+        }
+        return w;
+      };
+
+      const step = Math.max(14, Math.floor(Math.min(W, H) / 30));
+
+      octx.save();
+      octx.beginPath();
+      octx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      octx.clip();
+
+      for (let y = 0; y < H; y += step) {
+        for (let x = 0; x < W; x += step) {
+          let minD = 999999;
+          for (const f of state.fielders) {
+            const fx = f.x * W, fy = f.y * H;
+            const dx = x - fx, dy = y - fy;
+            const d = Math.sqrt(dx * dx + dy * dy);
+            if (d < minD) minD = d;
+          }
+
+          const xN = x / W, yN = y / H;
+          const leak = clamp((minD / (Math.min(W, H) * 0.22)), 0, 1);
+          const intensity = clamp(leak * weights(xN, yN), 0, 1);
+
+          if (intensity > 0.12) {
+            const r = step * 1.2;
+            const grd = octx.createRadialGradient(x, y, 0, x, y, r);
+            grd.addColorStop(0, `rgba(255,255,255,${0.08 + intensity * 0.26})`);
+            grd.addColorStop(1, `rgba(255,255,255,0)`);
+            octx.fillStyle = grd;
+            octx.beginPath();
+            octx.arc(x, y, r, 0, Math.PI * 2);
+            octx.fill();
+          }
+        }
+      }
+      octx.restore();
+    }
+
+    // ✅ FIXED LABEL DRAWER (uses mirrorX + ZONES_BASIC exists)
+    function drawZoneLabels() {
+      const rect = field.getBoundingClientRect();
+      const W = rect.width, H = rect.height;
+
+      const b = getBoundary();
+      const cx = b.cx * W;
+      const cy = b.cy * H;
+
+      octx.save();
+      octx.font = '12px system-ui, Arial';
+      octx.textAlign = 'center';
+      octx.textBaseline = 'middle';
+
+      for (const z of ZONES_BASIC) {
+        let x = mirrorX(z.x) * W;   // ✅ was mirrorXForBatter (missing)
+        let y = z.y * H;
+
+        // Avoid overlapping fielders
+        for (let tries = 0; tries < 7; tries++) {
+          const tooClose = state.fielders.some(f => {
+            const fx = f.x * W, fy = f.y * H;
+            const dx = fx - x, dy = fy - y;
+            return Math.sqrt(dx * dx + dy * dy) < 42;
+          });
+          if (!tooClose) break;
+
+          const vx = x - cx, vy = y - cy;
+          const len = Math.max(1, Math.sqrt(vx * vx + vy * vy));
+          x += (vx / len) * 14;
+          y += (vy / len) * 14;
+        }
+
+        const padX = 14;
+        const textW = octx.measureText(z.label).width;
+        const w = Math.max(64, textW + padX * 2);
+        const h = 24;
+
+        x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
+        y = Math.max(h / 2 + 4, Math.min(H - h / 2 - 4, y));
+
+        octx.fillStyle = 'rgba(0,0,0,.34)';
+        octx.strokeStyle = 'rgba(255,255,255,.14)';
+        octx.lineWidth = 1;
+        roundRectCanvas(octx, x - w / 2, y - h / 2, w, h, 10);
+        octx.fill();
+        octx.stroke();
+
+        octx.fillStyle = 'rgba(233,236,255,.92)';
+        octx.fillText(z.label, x, y);
+      }
+
+      octx.restore();
+    }
+
+    function countOutsideCircle() {
+      const b = getBoundary();
+      const inner = b.inner;
+
+      let outside = 0;
+      for (const f of state.fielders) {
+        if (f.id === 'WK' || f.id === 'B') continue; // don’t count WK/B
+        const dx = f.x - b.cx;
+        const dy = f.y - b.cy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d > inner) outside++;
+      }
+      return outside;
+    }
+
+    function renderWarnings() {
+      warnEl.innerHTML = '';
+
+      const phaseObj = (PHASES[state.format] || []).find(p => p.key === state.phase);
+      if (!phaseObj) return;
+
+      const maxOutside = phaseObj.outsideCircleMax;
+      if (maxOutside == null) return; // Test / no restriction phases
+
+      const outside = countOutsideCircle();
+
+      if (outside > maxOutside) {
+        warnEl.innerHTML = `
+      <div class="warnBox">
+        ⚠️ Field restriction warning: <b>${outside}</b> fielders outside the circle.
+        Allowed: <b>${maxOutside}</b> for <b>${state.format}</b> – <b>${phaseObj.name}</b>.
+        <br/>Move <b>${outside - maxOutside}</b> fielder(s) inside the circle.
+      </div>
+    `;
+      }
+    }
+
+    function updateScores() {
+
+      let wicket = 50;
+      let control = 50;
+
+
+      const b = getBoundary();
+
+      let outside = 0;
+
+
+      for (const f of state.fielders) {
+
+        if (f.id === "WK" || f.id === "B") continue;
+
+        const dx = f.x - b.cx;
+        const dy = f.y - b.cy;
+
+        const d = Math.sqrt(dx * dx + dy * dy);
+
+        if (d > b.inner) outside++;
+
+      }
+
+
+
+      // -------- SIMPLE LOGIC --------
+
+
+      wicket += outside * 5;
+
+
+      control += outside * 6;
+
+
+      control = clamp(control, 0, 100);
+
+      wicket = clamp(wicket, 0, 100);
+
+
+      const risk = 100 - control;
+
+
+
+      document.getElementById("wicketScore").innerText = Math.round(wicket);
+
+      document.getElementById("controlScore").innerText = Math.round(control);
+
+      document.getElementById("riskScore").innerText = Math.round(risk);
+
+    }
+
+    function drawOverlay() {
+      const rect = field.getBoundingClientRect();
+      overlay.width = Math.floor(rect.width);
+      overlay.height = Math.floor(rect.height);
+      octx.clearRect(0, 0, overlay.width, overlay.height);
+
+      const b = getBoundary();
+      const cx = b.cx * overlay.width;
+      const cy = b.cy * overlay.height;
+      const rx = b.rx * overlay.width;
+      const ry = b.ry * overlay.height;
+      const inner = b.inner * Math.min(overlay.width, overlay.height);
+
+      octx.save();
+      octx.strokeStyle = 'rgba(255,255,255,.22)';
+      octx.lineWidth = 2;
+      octx.beginPath();
+      octx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      octx.stroke();
+
+      octx.strokeStyle = 'rgba(255,255,255,.18)';
+      octx.setLineDash([6, 6]);
+      octx.lineWidth = 1.5;
+      octx.beginPath();
+      octx.ellipse(cx, cy, inner, inner, 0, 0, Math.PI * 2);
+      octx.stroke();
+      octx.setLineDash([]);
+      octx.restore();
+
+      if (state.showHeatmap === 'YES') drawHeatmap();
+      if (state.showLabels === 'YES') drawZoneLabels();
+    }
+
+    function scoreAndExplain() {
+
+      let wicket = 50;
+      let control = 50;
+
+      function hasZone(key) {
+        const z = ZONES_BASIC_BASE.find(x => x.key === key);
+        if (!z) return false;
+
+        const zx = mirrorX(z.x);
+        const zy = z.y;
+
+        return state.fielders.some(f => {
+          if (f.id === 'WK' || f.id === 'B') return false;
+          const dx = f.x - zx;
+          const dy = f.y - zy;
+          return Math.sqrt(dx * dx + dy * dy) < 0.12;
+        });
+      }
+
+      const outside = countOutsideCircle();
+
+
+      // scoring logic
+
+      if (hasZone("SLIP")) wicket += 15;
+
+      if (outside >= 4) control += 20;
+
+      if (outside < 2) control -= 10;
+
+      if (!hasZone("FINE")) control -= 10;
+
+
+      wicket = clamp(wicket, 0, 100);
+      control = clamp(control, 0, 100);
+
+      const risk = 100 - control;
+
+
+      document.getElementById("wicketScore").textContent = wicket;
+      document.getElementById("controlScore").textContent = control;
+      document.getElementById("riskScore").textContent = risk;
+
+    }
+
+    function updateScores() {
+
+      const b = getBoundary();
+
+      let outside = 0;
+
+      let slipClose = false;
+
+      let fineClose = false;
+
+      let thirdClose = false;
+
+
+
+      for (const f of state.fielders) {
+
+        if (f.id === "WK" || f.id === "B") continue;
+
+        const dx = f.x - b.cx;
+
+        const dy = f.y - b.cy;
+
+        const d = Math.sqrt(dx * dx + dy * dy);
+
+
+        // outside circle count
+
+        if (d > b.inner) outside++;
+
+
+
+        // simple position detection
+
+
+        if (f.x > mirrorX(0.52) && f.x < mirrorX(0.70) && f.y < 0.40)
+          slipClose = true;
+
+
+        if (f.x < mirrorX(0.35) && f.y > 0.75)
+          fineClose = true;
+
+
+        if (f.x > mirrorX(0.70) && f.y > 0.65)
+          thirdClose = true;
+
+      }
+
+
+
+      // ---------- SCORES ----------
+
+
+      let wicket = 40;
+
+      let control = 40;
+
+
+
+      // wicket factors
+
+      if (slipClose) wicket += 20;
+
+      if (state.bowlerType === "LEG_SPIN" || state.bowlerType === "CHINAMAN")
+        wicket += 10;
+
+
+
+      // control factors
+
+      control += outside * 8;
+
+      if (fineClose) control += 5;
+
+      if (thirdClose) control += 5;
+
+
+
+      // clamp
+
+      wicket = clamp(wicket, 0, 100);
+
+      control = clamp(control, 0, 100);
+
+
+      const risk = 100 - control;
+
+
+
+      // ---------- UI ----------
+
+
+      document.getElementById("wicketScore").innerText = wicket;
+
+      document.getElementById("controlScore").innerText = control;
+
+      document.getElementById("riskScore").innerText = risk;
+
+    }
+
+    function renderMetaTags() {
+      metaTags.innerHTML = '';
+    }
+
+    function updateAll() {
+      drawOverlay();
+      renderWarnings();
+      renderMetaTags();   // now it exists ✅
+      updateScores();     // IMPORTANT
+    }
+
+    function rebuildPhaseOptions() {
+      const phaseSel = document.getElementById('phase');
+      phaseSel.innerHTML = '';
+      (PHASES[state.format] || []).forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.key;
+        opt.textContent = p.name;
+        phaseSel.appendChild(opt);
+      });
+      state.phase = (PHASES[state.format] && PHASES[state.format][0]) ? PHASES[state.format][0].key : '';
+      phaseSel.value = state.phase;
+    }
+
+    function rebuildGroundOptions() {
+      const groundSel = document.getElementById('ground');
+      groundSel.innerHTML = '';
+      GROUNDS.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g.key;
+        opt.textContent = `${g.name} (${g.x}×${g.y}m)`;
+        groundSel.appendChild(opt);
+      });
+      state.ground = GROUNDS[0].key;
+      groundSel.value = state.ground;
+    }
+
+    function rebuildBowlerTypeOptions() {
+      const bt = document.getElementById('bowlerType');
+      bt.innerHTML = '';
+      const list = BOWLER_OPTIONS[state.arm] || [];
+      list.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.key;
+        opt.textContent = o.label;
+        bt.appendChild(opt);
+      });
+      state.bowlerType = list[0]?.key || 'FAST';
+      bt.value = state.bowlerType;
+    }
+
+    function reClampAllFieldersToNewBoundary() {
+      for (const f of state.fielders) {
+        // WK and B should stay fixed positions relative to batter mirror too
+        // (rebuild is safest, but this preserves any dragging)
+        const cc = constrainToBoundary(f.x, f.y);
+        f.x = cc.x;
+        f.y = cc.y;
+        placeFielder(f);
+      }
+    }
+
+    // function bindControls() {
+    //   document.getElementById('format').addEventListener('change', (e) => {
+    //     state.format = e.target.value;
+    //     rebuildPhaseOptions();
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('phase').addEventListener('change', (e) => {
+    //     state.phase = e.target.value;
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('batter').addEventListener('change', (e) => {
+    //     state.batter = e.target.value;
+    //     makeFielders();
+    //     buildQuickPositionUI();
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('arm').addEventListener('change', (e) => {
+    //     state.arm = e.target.value;
+    //     rebuildBowlerTypeOptions();
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('showLabels').addEventListener('change', (e) => {
+    //     state.showLabels = e.target.value;
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('showHeatmap').addEventListener('change', (e) => {
+    //     state.showHeatmap = e.target.value;
+    //     updateAll();
+    //   });
+
+    //   window.addEventListener('resize', () => {
+    //     state.fielders.forEach(placeFielder);
+    //     updateAll();
+    //   });
+
+    //   document.getElementById('reset').addEventListener('click', () => {
+    //     makeFielders();
+    //     buildQuickPositionUI();
+    //     updateAll();
+    //   });
+    // }
+
+    function bindControls() {
+      document.getElementById('format').addEventListener('change', (e) => {
+        state.format = e.target.value;
+        rebuildPhaseOptions();
+        updateAll();
+      });
+
+      document.getElementById('phase').addEventListener('change', (e) => {
+        state.phase = e.target.value;
+        updateAll();
+      });
+
+      document.getElementById('batter').addEventListener('change', (e) => {
+        state.batter = e.target.value;
+        // safest: rebuild so mirror logic applies correctly
+        makeFielders();
+        buildQuickPositionUI();
+        updateAll();
+      });
+
+      document.getElementById('arm').addEventListener('change', (e) => {
+        state.arm = e.target.value;
+        rebuildBowlerTypeOptions();
+        updateAll();
+      });
+
+      // ✅ plan was not wired
+      document.getElementById('plan').addEventListener('change', (e) => {
+        state.plan = e.target.value;
+        updateAll();
+      });
+
+      // ✅ bowler type was not wired
+      document.getElementById('bowlerType').addEventListener('change', (e) => {
+        state.bowlerType = e.target.value;
+        updateAll();
+      });
+
+      // ✅ ground dropdown was not wired (THIS is why it didn't work)
+      document.getElementById('ground').addEventListener('change', (e) => {
+        state.ground = e.target.value;
+
+        // boundary changes → keep current fielder positions but clamp inside new boundary
+        reClampAllFieldersToNewBoundary();
+        updateAll();
+      });
+
+      // ✅ custom sizing controls were not wired
+      document.getElementById('useCustom').addEventListener('change', (e) => {
+        state.useCustom = e.target.value;
+        reClampAllFieldersToNewBoundary();
+        updateAll();
+      });
+
+      document.getElementById('customX').addEventListener('input', (e) => {
+        state.customX = Number(e.target.value);
+        if (state.useCustom === 'YES') {
+          reClampAllFieldersToNewBoundary();
+          updateAll();
+        }
+      });
+
+      document.getElementById('customY').addEventListener('input', (e) => {
+        state.customY = Number(e.target.value);
+        if (state.useCustom === 'YES') {
+          reClampAllFieldersToNewBoundary();
+          updateAll();
+        }
+      });
+
+      document.getElementById('showLabels').addEventListener('change', (e) => {
+        state.showLabels = e.target.value;
+        updateAll();
+      });
+
+      document.getElementById('showHeatmap').addEventListener('change', (e) => {
+        state.showHeatmap = e.target.value;
+        updateAll();
+      });
+
+      window.addEventListener('resize', () => {
+        state.fielders.forEach(placeFielder);
+        updateAll();
+      });
+
+      document.getElementById('reset').addEventListener('click', () => {
+        makeFielders();
+        buildQuickPositionUI();
+        updateAll();
+      });
+    }
+
+    function init() {
+      rebuildGroundOptions();
+      rebuildPhaseOptions();
+      rebuildBowlerTypeOptions();
+
+      document.getElementById('format').value = state.format;
+      document.getElementById('phase').value = state.phase;
+      document.getElementById('batter').value = state.batter;
+      document.getElementById('arm').value = state.arm;
+      document.getElementById('bowlerType').value = state.bowlerType;
+
+      makeFielders();
+      buildQuickPositionUI();
+      bindControls();
+      updateAll();
+    }
+
+    init();
+  </script>
+</body>
+
+</html>

@@ -444,6 +444,8 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
   <script>
     const field = document.getElementById('field');
     const overlay = document.getElementById('overlay');
@@ -1399,6 +1401,38 @@
         buildQuickPositionUI();
         updateAll();
       });
+      document.getElementById('export').addEventListener('click', async () => {
+  try {
+    const button = document.getElementById('export');
+
+    button.textContent = 'Exporting...';
+    button.disabled = true;
+
+    const canvas = await html2canvas(field, {
+      backgroundColor: '#0b1020',
+      scale: 2,
+      useCORS: true
+    });
+
+    const link = document.createElement('a');
+
+    link.download = 'field-setup.png';
+    link.href = canvas.toDataURL('image/png');
+
+    link.click();
+
+    button.textContent = 'Export PNG';
+    button.disabled = false;
+
+  } catch (error) {
+    console.error('Export failed:', error);
+
+    alert('Failed to export image.');
+
+    button.textContent = 'Export PNG';
+    button.disabled = false;
+  }
+});
     }
 
     function init() {
